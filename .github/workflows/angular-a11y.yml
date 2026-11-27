@@ -1,0 +1,51 @@
+name: Angular Accessibility CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  angular-a11y:
+    name: Static A11y Audit, Vitest + axe-core & Build
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: angular-a11y-demo/package-lock.json
+
+      - name: Install dependencies
+        working-directory: angular-a11y-demo
+        run: npm ci
+
+      - name: Run skill static accessibility check
+        run: node .agents/skills/angular-accessibility/scripts/a11y-static-check.mjs angular-a11y-demo
+
+      - name: Run app static audit & Vitest + axe-core tests
+        working-directory: angular-a11y-demo
+        run: npm run audit:a11y
+
+      - name: Verify production build & bundle budgets
+        working-directory: angular-a11y-demo
+        run: npm run build
+
+      - name: Write job summary
+        if: always()
+        run: |
+          {
+            echo "## Angular Accessibility CI (WCAG 2.2 AA)"
+            echo "- Skill static audit: \`.agents/skills/angular-accessibility/scripts/a11y-static-check.mjs\`"
+            echo "- Component & axe-core suite: \`npm run audit:a11y\` (Vitest + \`jsdom\` + \`axe-core\`)"
+            echo "- Bundle & budgets check: \`npm run build\`"
+          } >> "$GITHUB_STEP_SUMMARY"

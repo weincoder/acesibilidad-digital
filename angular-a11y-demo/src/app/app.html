@@ -1,0 +1,573 @@
+<a class="skip-link" href="#main-content">Saltar al contenido principal</a>
+
+<div class="app-shell" #auditScope>
+  <header class="app-header">
+    <div class="header-inner">
+      <div>
+        <h1 class="app-title">A11y Lab — Angular</h1>
+        <p class="app-subtitle">
+          Implementación y medición de accesibilidad digital (WCAG 2.2 AA) con Angular CDK y axe-core
+        </p>
+      </div>
+
+      <div class="mode-control">
+        <span class="mode-pill" [class.mode-pill--ok]="accessibleMode()" [class.mode-pill--bad]="!accessibleMode()">
+          {{ accessibleMode() ? 'Modo Accesible (WCAG AA)' : 'Modo Inaccesible (Anti-patrones)' }}
+        </span>
+        <button
+          type="button"
+          role="switch"
+          class="switch-btn"
+          data-testid="mode-toggle"
+          [attr.aria-checked]="accessibleMode()"
+          (click)="toggleAccessibleMode()"
+        >
+          {{ accessibleMode() ? 'Cambiar a Inaccesible' : 'Cambiar a Accesible' }}
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <nav class="tab-nav" aria-label="Secciones del laboratorio de accesibilidad">
+    <div role="tablist" aria-label="Módulos de demostración" class="tablist">
+      @for (tab of tabs; track tab.id; let i = $index) {
+        <button
+          type="button"
+          role="tab"
+          class="tab-btn"
+          [id]="'tab-' + tab.id"
+          [attr.aria-selected]="activeTab() === tab.id"
+          [attr.aria-controls]="'panel-' + tab.id"
+          [tabindex]="activeTab() === tab.id ? 0 : -1"
+          (click)="selectTab(tab.id)"
+          (keydown)="onTabKeydown($event, i)"
+        >
+          {{ tab.label }}
+        </button>
+      }
+    </div>
+  </nav>
+
+  <main id="main-content" tabindex="-1" class="main-content">
+    <!-- TAB 1: SEMÁNTICA Y ARIA -->
+    @if (activeTab() === 'semantics') {
+      <section
+        id="panel-semantics"
+        role="tabpanel"
+        aria-labelledby="tab-semantics"
+        class="panel"
+      >
+        <h2>Semántica HTML, ARIA y Lectores de Pantalla</h2>
+        <p [class.low-contrast-text]="!accessibleMode()">
+          @if (accessibleMode()) {
+            Usa landmarks semánticos, botones nativos con <code>aria-pressed</code>, textos alternativos adecuados y <code>LiveAnnouncer</code> de Angular CDK.
+          } @else {
+            Anti-patrones activos: botón sin nombre accesible, imagen sin atributo <code>alt</code> y texto con contraste insuficiente.
+          }
+        </p>
+
+        <article class="card workshop-card">
+          <div class="workshop-media">
+            @if (accessibleMode()) {
+              <img
+                src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96' viewBox='0 0 96 96'%3E%3Crect width='96' height='96' rx='14' fill='%230f2942'/%3E%3Ctext x='48' y='56' text-anchor='middle' fill='%23ffffff' font-family='sans-serif' font-size='28' font-weight='bold'%3EA11Y%3C/text%3E%3C/svg%3E"
+                alt="Insignia del taller Diseño Inclusivo en Web"
+                width="80"
+                height="80"
+              />
+            } @else {
+              <!-- Anti-patrón deliberado: imagen sin atributo alt (detectado por axe-core: image-alt) -->
+              <img
+                src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96' viewBox='0 0 96 96'%3E%3Crect width='96' height='96' rx='14' fill='%230f2942'/%3E%3Ctext x='48' y='56' text-anchor='middle' fill='%23ffffff' font-family='sans-serif' font-size='28' font-weight='bold'%3EA11Y%3C/text%3E%3C/svg%3E"
+                width="80"
+                height="80"
+              />
+            }
+          </div>
+
+          <div class="workshop-body">
+            <h3>Taller: Diseño Inclusivo en Web</h3>
+            <p [class.low-contrast-text]="!accessibleMode()">
+              Jueves 10:00 AM • Sala 2 • Ponente: Dra. Elena Ruiz
+            </p>
+            <div class="chip-row">
+              <span class="chip chip--info">WCAG 2.2 AA</span>
+              <span class="chip chip--success">Cupos disponibles: 12</span>
+            </div>
+          </div>
+
+          <div class="workshop-action">
+            @if (accessibleMode()) {
+              <button
+                type="button"
+                class="icon-btn"
+                data-testid="favorite-btn"
+                [attr.aria-pressed]="isFavorite()"
+                [attr.aria-label]="
+                  isFavorite()
+                    ? 'Quitar taller de favoritos'
+                    : 'Guardar taller en favoritos'
+                "
+                (click)="toggleFavorite()"
+              >
+                <span aria-hidden="true">{{ isFavorite() ? '★' : '☆' }}</span>
+              </button>
+            } @else {
+              <!-- Anti-patrón deliberado: botón sin nombre accesible y área táctil diminuta (axe-core: button-name) -->
+              <button
+                type="button"
+                class="tiny-unlabeled-btn"
+                data-testid="inaccessible-favorite-btn"
+                (click)="toggleFavorite()"
+              >
+                <span aria-hidden="true">{{ isFavorite() ? '★' : '☆' }}</span>
+              </button>
+            }
+          </div>
+        </article>
+
+        <div
+          class="live-box"
+          [attr.role]="accessibleMode() ? 'status' : null"
+          [attr.aria-live]="accessibleMode() ? 'polite' : null"
+        >
+          <strong>Región en vivo (<code>aria-live="polite"</code> + CDK <code>LiveAnnouncer</code>):</strong>
+          <p class="live-msg">{{ statusMessage() }}</p>
+        </div>
+      </section>
+    }
+
+    <!-- TAB 2: FORMULARIO ACCESIBLE -->
+    @if (activeTab() === 'form') {
+      <section
+        id="panel-form"
+        role="tabpanel"
+        aria-labelledby="tab-form"
+        class="panel"
+      >
+        <h2>Formulario Accesible y Gestión de Errores</h2>
+        <p [class.low-contrast-text]="!accessibleMode()">
+          @if (accessibleMode()) {
+            Asocia cada control mediante <code>&lt;label for&gt;</code>, enlaza errores primero en <code>aria-describedby</code> y <code>aria-errormessage</code>, marca <code>aria-invalid</code> y mueve el foco al resumen de errores para que VoiceOver los lea completos antes de navegar al campo.
+          } @else {
+            Anti-patrones activos: campos sin <code>&lt;label&gt;</code>, botón de envío sin texto accesible y contraste deficiente.
+          }
+        </p>
+
+        @if (formErrors().length > 0) {
+          <div
+            #errorSummary
+            class="alert alert--error"
+            data-testid="error-summary"
+            [attr.tabindex]="accessibleMode() ? '-1' : null"
+            [attr.role]="accessibleMode() ? 'alert' : null"
+            [attr.aria-labelledby]="accessibleMode() ? 'error-summary-title' : null"
+          >
+            <h3 id="error-summary-title" class="error-summary-title">
+              Corrige los siguientes campos:
+            </h3>
+            <ul class="error-summary-list">
+              @for (err of formErrors(); track err.fieldId) {
+                <li>
+                  @if (accessibleMode()) {
+                    <button
+                      type="button"
+                      class="error-link-btn"
+                      [attr.data-testid]="'error-link-' + err.fieldId"
+                      (click)="focusField(err.fieldId)"
+                    >
+                      {{ err.label }}: {{ err.message }}
+                    </button>
+                  } @else {
+                    <span>{{ err.message }}</span>
+                  }
+                </li>
+              }
+            </ul>
+          </div>
+        }
+
+        @if (formSuccessMessage()) {
+          <div
+            class="alert alert--success"
+            data-testid="success-summary"
+            role="status"
+            aria-live="polite"
+          >
+            {{ formSuccessMessage() }}
+          </div>
+        }
+
+        <form class="card form-card" novalidate (submit)="submitForm($event)">
+          <div class="field">
+            @if (accessibleMode()) {
+              <label for="input-name">Nombre completo <span aria-hidden="true">*</span></label>
+            } @else {
+              <!-- Anti-patrón deliberado: texto visual en <span> sin <label for> ni nombre accesible -->
+              <span class="fake-label">Nombre completo *</span>
+            }
+            <input
+              #nameInput
+              id="input-name"
+              type="text"
+              autocomplete="name"
+              [attr.placeholder]="accessibleMode() ? 'Ej. Sofía Martínez' : null"
+              [ngModel]="fullName()"
+              (ngModelChange)="fullName.set($event)"
+              name="fullName"
+              [attr.aria-required]="accessibleMode() ? 'true' : null"
+              [attr.aria-invalid]="accessibleMode() && nameError() ? 'true' : null"
+              [attr.aria-errormessage]="accessibleMode() && nameError() ? 'name-error' : null"
+              [attr.aria-describedby]="
+                accessibleMode()
+                  ? (nameError() ? 'name-error name-help' : 'name-help')
+                  : null
+              "
+            />
+            <span id="name-help" class="help-text">
+              Requerido para emitir tu constancia de participación.
+            </span>
+            @if (nameError()) {
+              <span id="name-error" class="error-text" [class.low-contrast-error]="!accessibleMode()">
+                {{ nameError() }}
+              </span>
+            }
+          </div>
+
+          <div class="field">
+            @if (accessibleMode()) {
+              <label for="input-email">Correo electrónico <span aria-hidden="true">*</span></label>
+            } @else {
+              <span class="fake-label">Correo electrónico *</span>
+            }
+            <input
+              #emailInput
+              id="input-email"
+              type="email"
+              autocomplete="email"
+              [attr.placeholder]="accessibleMode() ? 'sofia@ejemplo.com' : null"
+              [ngModel]="email()"
+              (ngModelChange)="email.set($event)"
+              name="email"
+              [attr.aria-required]="accessibleMode() ? 'true' : null"
+              [attr.aria-invalid]="accessibleMode() && emailError() ? 'true' : null"
+              [attr.aria-errormessage]="accessibleMode() && emailError() ? 'email-error' : null"
+              [attr.aria-describedby]="
+                accessibleMode()
+                  ? (emailError() ? 'email-error email-help' : 'email-help')
+                  : null
+              "
+            />
+            <span id="email-help" class="help-text">
+              Enviaremos el enlace accesible a este correo.
+            </span>
+            @if (emailError()) {
+              <span id="email-error" class="error-text" [class.low-contrast-error]="!accessibleMode()">
+                {{ emailError() }}
+              </span>
+            }
+          </div>
+
+          <fieldset class="fieldset">
+            <legend>Tecnología de apoyo principal</legend>
+            <div class="radio-group">
+              @for (
+                opt of ['Lector de pantalla', 'Navegación por teclado', 'Alto contraste / Zoom'];
+                track opt
+              ) {
+                <label class="radio-label">
+                  <input
+                    type="radio"
+                    name="assistive"
+                    [value]="opt"
+                    [checked]="assistivePreference() === opt"
+                    (change)="assistivePreference.set(opt)"
+                  />
+                  <span>{{ opt }}</span>
+                </label>
+              }
+            </div>
+          </fieldset>
+
+          <label class="checkbox-label">
+            <input
+              type="checkbox"
+              [checked]="captionsEnabled()"
+              (change)="captionsEnabled.set($any($event.target).checked)"
+            />
+            <span>Activar subtítulos y transcripción en tiempo real</span>
+          </label>
+
+          @if (accessibleMode()) {
+            <button type="submit" class="primary-btn" data-testid="submit-form">
+              Confirmar reserva
+            </button>
+          } @else {
+            <!-- Anti-patrón deliberado: botón submit sin nombre accesible -->
+            <button type="submit" class="tiny-unlabeled-btn" data-testid="inaccessible-submit">
+              <span aria-hidden="true">→</span>
+            </button>
+          }
+        </form>
+      </section>
+    }
+
+    <!-- TAB 3: TECLADO, FOCO Y MODAL -->
+    @if (activeTab() === 'keyboard') {
+      <section
+        id="panel-keyboard"
+        role="tabpanel"
+        aria-labelledby="tab-keyboard"
+        class="panel"
+      >
+        <h2>Navegación por Teclado, FocusMonitor y Modal con <code>cdkTrapFocus</code></h2>
+        <p>
+          Prueba las pestañas superiores con las teclas <kbd>←</kbd>, <kbd>→</kbd>, <kbd>Home</kbd> y <kbd>End</kbd>.
+          El modal inferior atrapa el foco con <code>@angular/cdk/a11y</code>, cierra con <kbd>Esc</kbd> y devuelve el foco al botón disparador.
+        </p>
+
+        <div class="card stepper-card">
+          <h3>Selector de entradas (1 a 5)</h3>
+          <div class="stepper-row">
+            <button
+              type="button"
+              class="secondary-btn"
+              aria-label="Reducir cantidad de entradas"
+              [disabled]="tickets() <= 1"
+              (click)="decrementTickets()"
+            >
+              −
+            </button>
+            <span class="ticket-count" aria-live="polite" data-testid="ticket-count">
+              {{ tickets() }} {{ tickets() === 1 ? 'entrada' : 'entradas' }}
+            </span>
+            <button
+              type="button"
+              class="secondary-btn"
+              aria-label="Aumentar cantidad de entradas"
+              [disabled]="tickets() >= 5"
+              (click)="incrementTickets()"
+            >
+              +
+            </button>
+          </div>
+
+          <button
+            #modalTrigger
+            type="button"
+            class="primary-btn"
+            data-testid="open-modal-btn"
+            (click)="openModal()"
+          >
+            Abrir diálogo modal accesible
+          </button>
+        </div>
+
+        <div class="card">
+          <h3>Detector de origen del foco (CDK <code>FocusMonitor</code>)</h3>
+          <p>
+            Enfoca este botón con <kbd>Tab</kbd> o haciendo clic para ver cómo Angular CDK distingue el origen del foco:
+          </p>
+          <button #focusMonitorButton type="button" class="secondary-btn">
+            Botón monitoreado
+          </button>
+          <p class="origin-readout">
+            Último origen detectado: <strong>{{ lastFocusOrigin() }}</strong>
+          </p>
+        </div>
+      </section>
+    }
+
+    <!-- TAB 4: MEDICIÓN EN VIVO (AXE-CORE + CONTRASTE) -->
+    @if (activeTab() === 'metrics') {
+      <section
+        id="panel-metrics"
+        role="tabpanel"
+        aria-labelledby="tab-metrics"
+        class="panel"
+      >
+        <h2>Medición en Vivo con <code>axe-core</code> y Contraste WCAG 2.2</h2>
+        <p>
+          Ejecuta una auditoría real sobre el DOM actual de la app. Alterna el interruptor superior a
+          <strong>Modo Inaccesible</strong> y vuelve a auditar para observar las violaciones detectadas.
+        </p>
+
+        <div class="card">
+          <h3>Auditoría automática en navegador (axe-core)</h3>
+          <p>
+            Evalúa reglas <code>wcag2a</code>, <code>wcag2aa</code>, <code>wcag21aa</code> y <code>wcag22aa</code>.
+          </p>
+
+          @if (!accessibleMode()) {
+            <!-- Muestra controlada dentro de la pestaña de medición para que al cambiar a Modo Inaccesible axe-core reporte violaciones inmediatamente -->
+            <div class="demo-violation-box">
+              <p class="low-contrast-text">Bloque de prueba en modo inaccesible:</p>
+              <img
+                src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32'%3E%3Crect width='32' height='32' fill='%23155e75'/%3E%3C/svg%3E"
+                width="32"
+                height="32"
+              />
+              <button type="button" class="tiny-unlabeled-btn">
+                <span aria-hidden="true">!</span>
+              </button>
+            </div>
+          }
+
+          <button
+            type="button"
+            class="primary-btn"
+            data-testid="run-axe-btn"
+            [disabled]="auditing()"
+            (click)="runLiveAudit()"
+          >
+            {{ auditing() ? 'Auditando DOM...' : 'Ejecutar auditoría axe-core ahora' }}
+          </button>
+
+          @if (auditReport(); as report) {
+            <div class="audit-results" role="region" aria-label="Resultados de auditoría axe-core">
+              <div class="metrics-grid">
+                <div class="metric-tile metric-tile--pass">
+                  <span class="metric-value">{{ report.passedRules }}</span>
+                  <span class="metric-label">Reglas aprobadas</span>
+                </div>
+                <div
+                  class="metric-tile"
+                  [class.metric-tile--pass]="report.violations.length === 0"
+                  [class.metric-tile--fail]="report.violations.length > 0"
+                >
+                  <span class="metric-value">{{ report.violations.length }}</span>
+                  <span class="metric-label">Violaciones WCAG</span>
+                </div>
+                <div class="metric-tile">
+                  <span class="metric-value">{{ report.timestamp }}</span>
+                  <span class="metric-label">Última ejecución</span>
+                </div>
+              </div>
+
+              @if (report.violations.length === 0) {
+                <div class="alert alert--success">
+                  Sin violaciones detectadas por axe-core en la vista actual.
+                </div>
+              } @else {
+                <ul class="violation-list">
+                  @for (v of report.violations; track v.id) {
+                    <li class="violation-item">
+                      <div class="violation-header">
+                        <strong>{{ v.id }}</strong>
+                        <span class="impact-badge">{{ v.impact }}</span>
+                      </div>
+                      <p>{{ v.help }} ({{ v.nodesCount }} nodo(s) afectado(s))</p>
+                      <small>WCAG: {{ v.wcagTags.join(', ') || 'best-practice' }}</small>
+                    </li>
+                  }
+                </ul>
+              }
+            </div>
+          }
+        </div>
+
+        <div class="card">
+          <h3>Calculadora de Contraste WCAG 2.2</h3>
+          <div class="preset-row">
+            @for (preset of contrastPresets; track preset.name) {
+              <button
+                type="button"
+                class="secondary-btn"
+                (click)="applyContrastPreset(preset)"
+              >
+                {{ preset.name }}
+              </button>
+            }
+          </div>
+
+          <div class="color-inputs">
+            <label for="fg-picker">
+              Texto:
+              <input
+                id="fg-picker"
+                type="color"
+                [ngModel]="fgColor()"
+                (ngModelChange)="fgColor.set($event)"
+              />
+              <code>{{ fgColor() }}</code>
+            </label>
+            <label for="bg-picker">
+              Fondo:
+              <input
+                id="bg-picker"
+                type="color"
+                [ngModel]="bgColor()"
+                (ngModelChange)="bgColor.set($event)"
+              />
+              <code>{{ bgColor() }}</code>
+            </label>
+          </div>
+
+          <div
+            class="contrast-preview"
+            [style.color]="fgColor()"
+            [style.background-color]="bgColor()"
+          >
+            <p class="contrast-preview-title">
+              Muestra de texto legible ({{ currentContrastRatio() | number : '1.2-2' }}:1)
+            </p>
+            <p>{{ currentRatingLabel() }}</p>
+          </div>
+
+          <div class="chip-row">
+            <span class="chip" [class.chip--success]="currentPassesAA()" [class.chip--fail]="!currentPassesAA()">
+              WCAG AA (>= 4.5:1): {{ currentPassesAA() ? 'PASA' : 'FALLA' }}
+            </span>
+            <span class="chip" [class.chip--success]="currentPassesAAA()" [class.chip--fail]="!currentPassesAAA()">
+              WCAG AAA (>= 7.0:1): {{ currentPassesAAA() ? 'PASA' : 'NO' }}
+            </span>
+          </div>
+        </div>
+      </section>
+    }
+  </main>
+
+  <footer class="app-footer">
+    <p>
+      Ejecuta <code>npm test</code> para auditoría automatizada con Vitest + axe-core o
+      <code>npm run audit:a11y</code> para el reporte completo de accesibilidad.
+    </p>
+  </footer>
+</div>
+
+<!-- MODAL ACCESIBLE CON CDK TRAP FOCUS -->
+@if (modalOpen()) {
+  <div class="modal-backdrop" (click)="closeModal()">
+    <div
+      class="modal-dialog"
+      data-testid="accessible-modal"
+      [attr.role]="accessibleMode() ? 'dialog' : null"
+      [attr.aria-modal]="accessibleMode() ? 'true' : null"
+      aria-labelledby="modal-title"
+      [cdkTrapFocus]="accessibleMode()"
+      [cdkTrapFocusAutoCapture]="accessibleMode()"
+      (click)="$event.stopPropagation()"
+    >
+      <h2 id="modal-title">Resumen de tu reserva</h2>
+      <p>
+        Has seleccionado <strong>{{ tickets() }}</strong>
+        {{ tickets() === 1 ? 'entrada' : 'entradas' }} para el taller de accesibilidad web.
+        Mientras este diálogo esté abierto, <kbd>Tab</kbd> permanece atrapado dentro del modal y
+        <kbd>Esc</kbd> lo cierra devolviendo el foco al botón que lo abrió.
+      </p>
+      <div class="modal-actions">
+        <button type="button" class="secondary-btn" (click)="closeModal()">
+          Cancelar
+        </button>
+        <button
+          type="button"
+          class="primary-btn"
+          data-testid="close-modal-btn"
+          (click)="closeModal()"
+        >
+          Entendido
+        </button>
+      </div>
+    </div>
+  </div>
+}

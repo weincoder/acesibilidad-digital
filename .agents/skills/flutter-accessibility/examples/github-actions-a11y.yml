@@ -1,0 +1,34 @@
+name: Flutter Accessibility CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  flutter-a11y:
+    name: Flutter Analyze & Accessibility Guidelines Tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        # Ajusta esta ruta si tu proyecto Flutter vive en un subdirectorio (ej. flutter_a11y_demo)
+        working-directory: .
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Run static a11y checks, flutter analyze & widget tests
+        run: bash .agents/skills/flutter-accessibility/scripts/flutter-a11y-check.sh .

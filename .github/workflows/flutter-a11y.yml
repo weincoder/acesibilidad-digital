@@ -1,0 +1,42 @@
+name: Flutter Accessibility CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  flutter-a11y:
+    name: Static A11y Check, Flutter Analyze & AccessibilityGuideline Tests
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Install Flutter dependencies
+        working-directory: flutter_a11y_demo
+        run: flutter pub get
+
+      - name: Run skill static checks, flutter analyze & widget tests
+        run: bash .agents/skills/flutter-accessibility/scripts/flutter-a11y-check.sh flutter_a11y_demo
+
+      - name: Write job summary
+        if: always()
+        run: |
+          {
+            echo "## Flutter Accessibility CI (WCAG 2.2 AA)"
+            echo "- Skill check runner: \`.agents/skills/flutter-accessibility/scripts/flutter-a11y-check.sh\`"
+            echo "- Static analysis: \`flutter analyze\`"
+            echo "- Widget & AccessibilityGuideline tests: \`flutter test\` (\`androidTapTarget\`, \`iOSTapTarget\`, \`labeledTapTarget\`, \`textContrast\` + \`TextScaler.linear(2.0)\`)"
+          } >> "$GITHUB_STEP_SUMMARY"
